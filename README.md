@@ -1,78 +1,77 @@
 # heat-pinn-vs-numerical
 
-Résolution de l'équation de la chaleur 1D avec un réseau de neurones informé par la physique (PINN), comparée à un solveur numérique classique et à la solution analytique exacte.
+Solving the 1D heat equation with a Physics-Informed Neural Network (PINN), compared against a classical numerical solver and the exact analytical solution.
 
-## Contexte
+## Background
 
-Ce projet explore une alternative aux méthodes numériques classiques (différences finies) pour résoudre une équation aux dérivées partielles (EDP) : au lieu de discrétiser l'espace et le temps, un réseau de neurones apprend une fonction continue `u(x, t)` contrainte à satisfaire l'équation physique, via une loss construite à partir des dérivées automatiques (autograd) du réseau.
+This project looks at an alternative to classical numerical methods (finite differences) for solving a partial differential equation (PDE). Instead of discretizing space and time, a neural network learns a continuous function `u(x, t)`. The network is constrained to satisfy the physical equation through a loss built from its own automatic derivatives (autograd).
 
-L'objectif n'est pas de remplacer les solveurs classiques sur ce cas simple (ils sont largement supérieurs ici), mais de comprendre la méthode, ses forces, ses limites, et de produire une comparaison rigoureuse.
+The goal is not to replace classical solvers on this simple case, where they are far better. The aim is to understand how the method works, where it is strong, where it falls short, and to produce a rigorous comparison.
 
-## Équation résolue
+## Equation solved
 
-Équation de la chaleur 1D :
+1D heat equation:
 
 ```
 ∂u/∂t = α · ∂²u/∂x²,   x ∈ [0, L], t ∈ [0, T]
 ```
 
-- Condition initiale : `u(x, 0) = sin(πx)`
-- Conditions aux limites : `u(0, t) = u(L, t) = 0`
-- Solution analytique exacte : `u(x, t) = exp(-α·π²·t) · sin(πx)`
+- Initial condition: `u(x, 0) = sin(πx)`
+- Boundary conditions: `u(0, t) = u(L, t) = 0`
+- Exact analytical solution: `u(x, t) = exp(-α·π²·t) · sin(πx)`
 
-Cette forme fermée permet de valider objectivement la précision du PINN et du solveur numérique.
+This closed form provides an objective check on the accuracy of both the PINN and the numerical solver.
 
-## Méthode
+## Method
 
-- **PINN** : réseau `MLP` (PyTorch, activations `Tanh`), entraîné en deux phases (`Adam` puis raffinement `L-BFGS`). La loss combine le résidu de l'EDP (calculé par différentiation automatique) et le respect des conditions initiales/limites. Les conditions aux limites sont imposées *en dur* dans l'architecture de sortie plutôt que par simple pénalité.
-- **Référence numérique** : méthode des lignes (différences finies en espace + `scipy.integrate.solve_ivp` en temps).
-- **Comparaison** : erreur L2 relative à la solution exacte, temps d'entraînement, temps d'inférence.
+- **PINN**: an `MLP` network (PyTorch, `Tanh` activations), trained in two phases (`Adam` followed by `L-BFGS` refinement). The loss combines the PDE residual (computed with automatic differentiation) and the initial/boundary conditions. The boundary conditions are *hard-coded* into the output architecture rather than enforced only through a penalty term.
+- **Numerical reference**: method of lines (finite differences in space + `scipy.integrate.solve_ivp` in time).
+- **Comparison**: relative L2 error against the exact solution, training time and inference time.
 
-## Résultats
+## Results
 
-| Méthode | Erreur L2 relative | Temps |
+| Method | Relative L2 error | Time |
 |---|---|---|
-| PINN | ~4.5e-4 | ~196 s (entraînement) |
-| Différences finies (SciPy) | ~2.6e-4 | ~0.02 s |
+| PINN | ~4.5e-4 | ~196 s (training) |
+| Finite differences (SciPy) | ~2.6e-4 | ~0.02 s |
 
-Sur ce cas simple, le solveur classique est plus précis et largement plus rapide — résultat attendu et discuté dans le rapport. L'intérêt du PINN apparaît surtout pour des géométries complexes, des EDP sans solveur classique simple, ou des scénarios de requêtes répétées après un entraînement unique (le temps d'inférence du PINN, une fois entraîné, reste très faible).
+On this simple case, the classical solver is more accurate and much faster. This is expected and is discussed in the report. The PINN becomes worthwhile mainly for complex geometries, PDEs with no simple classical solver, or cases with many repeated queries after a single training run, since inference is very fast once the PINN is trained.
 
 ## Installation
 
 ```bash
-git clone https://github.com/<ton-user>/heat-pinn-vs-numerical.git
+git clone https://github.com/<your-username>/heat-pinn-vs-numerical.git
 cd heat-pinn-vs-numerical
 pip install -r requirements.txt
 ```
 
-## Utilisation
+## Usage
 
-Ouvrir et exécuter `heat_pinn.ipynb` de haut en bas (Jupyter ou Google Colab). Le notebook :
+Open `heat_pinn.ipynb` and run it from top to bottom (Jupyter or Google Colab). The notebook:
 
-1. Entraîne le PINN sur l'équation de la chaleur.
-2. Calcule la solution de référence par différences finies.
-3. Compare les deux approches à la solution analytique exacte.
-4. Affiche les cartes de chaleur (solution exacte, prédiction PINN, erreur absolue) et la courbe de convergence de l'entraînement.
+1. Trains the PINN on the heat equation.
+2. Computes the reference solution with finite differences.
+3. Compares both approaches against the exact analytical solution.
+4. Plots heat maps (exact solution, PINN prediction, absolute error) and the training convergence curve.
 
-## Structure du dépôt
+## Repository structure
 
 ```
 heat-pinn-vs-numerical/
-├── heat_pinn.ipynb       # Notebook principal
-├── requirements.txt      # Dépendances Python
+├── heat_pinn.ipynb       # Main notebook
+├── requirements.txt      # Python dependencies
 └── README.md
 ```
 
-## Dépendances principales
+## Main dependencies
 
 - `torch`
 - `numpy`
 - `scipy`
 - `matplotlib`
 
-## Limites et pistes d'amélioration
+## Limitations and future work
 
-- Cas limité à une géométrie 1D simple avec solution analytique connue.
-- Pas d'échantillonnage adaptatif des points de collocation (amélioration classique : concentrer les points là où le résidu de l'EDP est le plus grand).
-- Extension possible à un cas 2D ou à une géométrie sans solution analytique, pour un test plus proche d'un cas d'usage réel.
-
+- Limited to a simple 1D geometry with a known analytical solution.
+- No adaptive sampling of collocation points (a standard improvement is to concentrate points where the PDE residual is largest).
+- Could be extended to a 2D case or a geometry without an analytical solution, for a test closer to a real-world use case.
